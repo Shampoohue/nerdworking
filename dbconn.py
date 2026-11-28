@@ -286,7 +286,6 @@ def remove_everyman(id):
 def add_post(creator, title, body, tags, image):
     instruct = "INSERT INTO everyman (tipo, titulo, body, creator) VALUES ('Post', ?, ?, ?)"
     values = (title, body, creator)
-    
     return add_edit_everyman(instruct, values, tags, image, False)
 
 def update_post(id, title, body, tags, image):
@@ -316,7 +315,6 @@ def update_user(id, career, semester):
 def add_reply(creator, body, image):
     instruct = "INSERT INTO everyman (tipo, titulo, body, creator) VALUES ('Respuesta', '', ?, ?)"
     values = (body, creator)
-    
     return add_edit_everyman(instruct, values, [], image, False)
 
 def add_reply_link(responded, response):
@@ -326,6 +324,11 @@ def add_reply_link(responded, response):
     conn.commit()
     cursor.close()
     conn.close()
+
+def add_news(title, body, tags, image):
+    instruct = "INSERT INTO everyman (tipo, titulo, body) VALUES ('Anuncio', ?, ?)"
+    values = (title, body)
+    return add_edit_everyman(instruct, values, tags, image, False)
 
 def make_profile(nombre, creador):
     instruct = """
@@ -438,3 +441,11 @@ def notif_check(id, loggedin, user):
         cursor.close()
         conn.close()
     return "index"
+
+def allow_post(post):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE everyman SET aceptable=1 WHERE id=?", (post,))
+    conn.commit()
+    cursor.close()
+    conn.close()

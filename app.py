@@ -1,9 +1,11 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from dbconn import *
+from emailconn import *
+import uuid
 
 app = Flask(__name__)
 app.json.sort_keys = False
-app.secret_key = "ASANDIAJKDAJSDJKANSDKJNAJSFNKKASNDJNASKDJASNDKJANJSNDAKDJJAKNDKJASDKJSJAKDJKASKJANSJKDNSJ"
+app.secret_key = str(uuid.uuid4()).replace('-', '')[:100]
 app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
@@ -23,24 +25,31 @@ def apilogin():
 def apisignin():
     newuser = {
         "matricula": request.form.get('matricula', 0).strip(),
-        "nombre": request.form.get('nombre', 0).strip(),
-        "apepaterno": request.form.get('apepaterno', 0).strip(),
-        "apematerno": request.form.get('apematerno', 0).strip(),
-        "carrera": request.form.get('carrera', 0).strip(),
+        "nombre": request.form.get('nombre', "").strip(),
+        "apepaterno": request.form.get('apepaterno', "").strip(),
+        "apematerno": request.form.get('apematerno', "").strip(),
+        "carrera": request.form.get('carrera', "").strip(),
         "semestre": request.form.get('semestre', 0).strip(),
-        "password": request.form.get('password', 0).strip(),
-        "passwordconfirm": request.form.get('passwordconfirm', 0).strip()
+        "password": request.form.get('password', "").strip(),
+        "passwordconfirm": request.form.get('passwordconfirm', 0).strip(),
         }
     if newuser["password"] == newuser["passwordconfirm"] and newuser["carrera"] in CARRERAS:
+        session["newuser"] = newuser
+        return {"signin":"success"}
+    return {"signin":"ERROR: cuenta no se pudo crear"}
+
+@app.route("/api/verify", methods=['POST'])
+def apiverify():
+    newuser = session.get("newuser", {})
+    if newuser["verifycode"] == request.form.get('verify', "").strip():
         userdata = (int(newuser["matricula"]), newuser["nombre"], newuser["apepaterno"], newuser["apematerno"], newuser["carrera"], int(newuser["semestre"]), newuser["password"])
         make_user(userdata)
         user, loggedin=get_user_login(int(newuser["matricula"]), newuser["password"])
         if loggedin:
             session["matri"] = user["matricula"]
             session["password"] = user["psswrd"]
-            return {"signin":"signed + logged in"}
-        return {"signin":"signed in"}
-    return {"signin":"ERROR: cuenta no se pudo crear"}
+            return {"verify":"signed + logged in"}
+    return {"verify":"signed in"}
 
 @app.route("/logout")
 def logout():
@@ -143,15 +152,33 @@ def like(user, post):
 
 @app.route("/api/unlike/<int:user>/<int:post>")
 def unlike(user, post):
-    print("unliking now")
     user2, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin and user == user2["matricula"]:
         unlike_post(user, post)
     return {"unlike":"no te interesa..."}
 
+@app.route("/api/allow/<int:post>")
+def allow(post):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin and user["adminuser"] == 1:
+        allow_post(post)
+    return redirect(url_for('post', id=post))
+
 @app.route("/signin")
 def signin():
     return render_template("signin.html", title="NERDWORKING ー registrarse", carreras=CARRERAS)
+
+@app.route("/verify")
+def verify():
+    if session.get('newuser'):
+        if session["newuser"]:
+            newuser = session.get('newuser')
+            newuser["email"] = "a" + str(newuser["matricula"]) + "@unison.mx"
+            newuser["verifycode"] = str(uuid.uuid4()).replace('-', '')[:8]
+            sendverification(newuser["verifycode"], newuser["email"])
+            session["newuser"] = newuser
+            return render_template("verify.html", title="NERDWORKING ー verificar correo", newuser=newuser)
+    return redirect(url_for("signin"))
 
 @app.route("/login")
 def login():

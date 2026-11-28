@@ -68,14 +68,13 @@
             }
 
             const data = await res.json();
-            console.log('Sign in:', data.loggedin);
-
+            console.log('Sign in:', data.signin);
+            window.location.href = '{{url_for('verify')}}';
         } catch (err) {
             console.error(err);
             alert('Error al crear cuenta: ' + err.message);
         } finally {
             btn.disabled = false;
-            window.location.href = '{{url_for('userconfig')}}';
         }
     }
     </script>
