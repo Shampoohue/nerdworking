@@ -22,7 +22,7 @@
         <a href="{{url_for('index')}}"><button class="cancelbutton">X</button></a>
         <div class="twoinone">
         <div {% if user.iconfile is defined and user.iconfile %} style="background-image: url({{url_for('static', filename=user.iconfile)}});" {% endif %} class="usericon"></div>
-        <div class="weaktext superweaktext">{{user.nombres}} {{user.apepaterno}} {{user.apematerno}}</div>
+        <div class="weaktext"><div class="superweaktext">{{user.nombres}} {{user.apepaterno}} {{user.apematerno}}</div>{% if responded[1] %}<br>Respondiendo a {{responded[1]}}:{% endif %}</div>
         </div>
     </div>
     
@@ -64,13 +64,20 @@
     }
 
     async function publishReply() {
-        const body = document.getElementById('body').value.trim();
+        var body = document.getElementById('body').value.trim();
         const file = image.files[0]; 
         const btn = document.getElementById('publicar');
 
         const formData = new FormData();
-        formData.append('body', body);
+        formData.append('responded', {{post.creador}});
+        {% if responded[0] %}
+        formData.append('responded2', {{responded[0]}});
+        body = "Respondiendo a {{responded[1]}}: " + body
+        {% else %}
+        formData.append('responded2', 0);
+        {% endif %}
 
+        formData.append('body', body);
         if (file) {
             formData.append('image', file);
         } else {

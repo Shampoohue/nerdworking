@@ -5,59 +5,25 @@ function clicklike(button, user, post) {
         }
         fetch("/api/unlike/"+user+"/"+post)
         .then(response => response.json())  
-        .then(json => {console.log(json)});
+        .then(json => {console.log(json)})
+        .catch(console.log);
     } else{
         button.classList.add('clicked');
         fetch("/api/like/"+user+"/"+post)
         .then(response => response.json())  
-        .then(json => {console.log(json)});
+        .then(json => {console.log(json)})
+        .catch(console.log);
     }
 }
 
-function openpostmaker(){
-    document.body.innerHTML += 
-    `<div id="postmaker" class="blockage">
-        <div class="card iteminblockage">
-            <div class="title">
-            <button class="cancelbutton" onclick="closepostmaker()">X</button>
-            <div class="twoinone">
-                <div class="usericon"></div>
-                <div class="weaktext superweaktext">John Ingenieria<input id="answer" class="writer answerwrite newpostwriter" type="text" placeholder="Titulo" aria-label="Search"></div>
-            </div></div>
-            <div class="bodytext"><textarea id="answer" class="writer answerwrite newpostwriter bodytextwriter" type="text" placeholder="Texto" aria-label="Search"></textarea>
-            <input id="answer" class="writer answerwrite newpostwriter" type="text" placeholder="Categorias" aria-label="Search"></div>
-            <div class="buttons answer twoinone"><input type="file" id="file" name="file" multiple/><button onclick="closepostmaker()">Publicar</button></div>
-        </div>
-    </div>`;
-    disableScroll();
-}
-
-function closepostmaker(){
-    document.getElementById("postmaker").remove();
-    enableScroll();
-}
-
-function openresponsemaker(responded){
-    document.body.innerHTML +=     
-    `<div id="postmaker" class="blockage">
-        <div class="card iteminblockage">
-                <div class="title"><div class="twoinone">
-                    <div class="usericon"></div>
-                    <div><div class="weaktext superweaktext">John Ingenieria</div>Ayudenme con mi proyecto</div>
-                </div></div>
-                <div class="bodytext">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</div>
-            <div class="title">
-                <button class="cancelbutton" onclick="closepostmaker()">X</button>
-                <div class="twoinone">
-                <div class="usericon"></div>
-                <div><div class="superweaktext weaktext">John Ingenieria</div>Respondiendo a ` + responded + `</div>
-            </div></div>
-            <div class="bodytext"><textarea id="answer" class="writer answerwrite newpostwriter bodytextwriter" type="text" placeholder="Texto" aria-label="Search"></textarea>
-            <input id="answer" class="writer answerwrite newpostwriter" type="text" placeholder="Categorias" aria-label="Search"></div>
-            <div class="buttons answer twoinone"><input type="file" id="file" name="file" multiple/><button onclick="closepostmaker()">Publicar</button></div>
-        </div>
-    </div>`;
-    disableScroll();
+function accept(id) {
+    fetch("/api/accept/"+id)
+    .then(response => response.json())  
+    .then(json => {
+        console.log(json)
+        window.location.reload();
+    })
+    .catch(console.log);
 }
 
 function disableScroll() {

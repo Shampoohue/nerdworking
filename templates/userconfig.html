@@ -39,7 +39,7 @@
         if (event.key === 'Enter') {
             let tag = document.getElementById("tags").value.trim();
             if(!tags.includes(tag)){
-                document.getElementById("tagslist").innerHTML += `<button value="` + tags[t] + `" onclick="killtag(this)" style="padding-bottom: 0%; padding: 2%;">` + tag + `</button>`;
+                document.getElementById("tagslist").innerHTML += `<button value="` + tag + `" onclick="killtag(this)" style="padding-bottom: 0%; padding: 2%;">` + tag + `</button>`;
                 tags.push(tag);
             }
             document.getElementById("tags").value = "";

@@ -35,7 +35,7 @@
                 {% if r.imagen != None %}<div class="image"><img src="{{url_for('static', filename=r.imagen)}}"></div>{% endif %}
                 {% if loggedin %}
                     <div class="answer">
-                    <a href="{{url_for('make_reply', id=post.id)}}"><input id="answer" class="writer answerwrite answercomment" type="text" placeholder="Responde a esta publicación" aria-label="Search"></a>
+                    <a href="{{url_for('make_reply', id=post.id, next=[r.creador, r.nombre])}}"><input id="answer" class="writer answerwrite answercomment" type="text" placeholder="Responde a esta publicación" aria-label="Search"></a>
                     </div>
                 {% endif %}
             </div>

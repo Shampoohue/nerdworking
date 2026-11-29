@@ -11,6 +11,11 @@ app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 CARRERAS = ('Arquitectura', 'Ing. Agrónomo', 'Ing. Biomédica', 'Ing. Civil', 'Ing. en Ciencias Ambientales', 'Ing. en Energías Renovables', 'Ing. en Materiales', 'Ing. en Semiconductores', 'Ing. en Sistemas de Información', 'Ing. en Tecnología Electrónica', 'Ing. Industrial y de Sistemas', 'Ing. Mecatrónica', 'Ing. Metalúrgica', 'Ing. Minero', 'Ing. Químico', 'Lic. de Químico en Alimentos', 'Lic. en Administración', 'Lic. en Administración Pública', 'Lic. en Antropología', 'Lic. en Artes Escénicas', 'Lic. en Artes Plásticas', 'Lic. en Biología', 'Lic. en Ciencias de la Computación', 'Lic. en Ciencias de la Comunicación', 'Lic. en Ciencias Genómicas', 'Lic. en Ciencias Nutricionales', 'Lic. en Contaduría Pública', 'Lic. en Cultura Física y Deporte', 'Lic. en Derecho', 'Lic. en Diseño Gráfico', 'Lic. en Economía', 'Lic. en Educación', 'Lic. en Enfermería', 'Lic. en Enseñanza del Inglés', 'Lic. en Finanzas', 'Lic. en Física', 'Lic. en Física Médica', 'Lic. en Fisioterapia', 'Lic. en Geología', 'Lic. en Historia', 'Lic. en Lingüística', 'Lic. en Literaturas Hispánicas', 'Lic. en Logística', 'Lic. en Matemáticas', 'Lic. en Mercadotecnia', 'Lic. en Música', 'Lic. en Negocios y Comercio Internacionales', 'Lic. en Odontología', 'Lic. en Psicología', 'Lic. en Química', 'Lic. en Seguridad Pública', 'Lic. en Sociología', 'Lic. en Sustentabilidad', 'Lic. en Trabajo Social', 'Lic. en Turismo', 'Medicina', 'Médico Veterinario Zootecnista', 'Químico Biólogo Clínico')
 
+#@app.errorhandler(Exception)
+#def handle_exception(e):
+#    print(e)
+#    return redirect(url_for('index'))
+
 @app.route("/api/login", methods=['POST'])
 def apilogin():
     matri, password = request.form.get('matricula', 0), request.form.get('password', 0)
@@ -51,12 +56,6 @@ def apiverify():
             return {"verify":"signed + logged in"}
     return {"verify":"signed in"}
 
-@app.route("/logout")
-def logout():
-    session["matri"] = 0
-    session["password"] = ""
-    return redirect(url_for("index"))
-
 @app.route('/api/posts/new', methods=['POST'])
 def create_post():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
@@ -73,6 +72,21 @@ def create_post():
         return {"newpost":newid}
     else:
         return jsonify(error='No tiene un usuario.'), 400
+
+@app.route('/api/news/new', methods=['POST'])
+def create_news():
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin and user["adminuser"] == 1:
+        title = request.form.get('titulo', '').strip()
+        if not title:
+            return jsonify(error='Las noticias requieren un titulo'), 400
+        body = request.form.get('body', '').strip()
+        tags = request.form.getlist('tags')
+        image = request.files.get('image')
+        newid = add_news(title, body, tags, image)
+        make_notifs_news(tags, newid)
+        return {"newpost":newid}
+    return jsonify(error='Solo un administrador puede crear noticias.'), 400
 
 @app.route('/api/posts/edit', methods=['POST'])
 def editing_post():
@@ -114,6 +128,10 @@ def create_reply(id):
         image = request.files.get('image')
         newid = add_reply(user["matricula"], body, image)
         add_reply_link(id, newid)
+        make_notif(int(request.form.get('responded', 0).strip()), newid, user["nombres"] + " " + user["apepaterno"] + " " + user["apematerno"] + " respondio a tu publicación!")
+        responded2 = int(request.form.get('responded2', 0).strip())
+        if responded2 > 0:
+            make_notif(responded2, newid, user["nombres"] + " " + user["apepaterno"] + " " + user["apematerno"] + " respondio a tu respuesta!")
         return {"newreply":"success!"}
     else:
         return jsonify(error='No tiene un usuario.'), 400
@@ -144,6 +162,7 @@ def editing_profile():
 
 @app.route("/api/like/<int:user>/<int:post>")
 def like(user, post):
+    print("liking")
     user2, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin and user == user2["matricula"]:
         like_post(user, post)
@@ -157,12 +176,12 @@ def unlike(user, post):
         unlike_post(user, post)
     return {"unlike":"no te interesa..."}
 
-@app.route("/api/allow/<int:post>")
-def allow(post):
+@app.route("/api/accept/<int:id>")
+def accept(id):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin and user["adminuser"] == 1:
-        allow_post(post)
-    return redirect(url_for('post', id=post))
+        allow_post(id)
+    return {"accept":"fue aceptado!"}
 
 @app.route("/signin")
 def signin():
@@ -184,6 +203,12 @@ def verify():
 def login():
     return render_template("login.html", title="NERDWORKING ー iniciar sesión", gobackto=request.values["next"])
 
+@app.route("/logout")
+def logout():
+    session["matri"] = 0
+    session["password"] = ""
+    return redirect(url_for("index"))
+
 @app.route('/post/new')
 def make_post():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
@@ -197,7 +222,7 @@ def edit_post(id):
     if loggedin:
         post = get_post(id, user["matricula"], user["adminuser"])
         if post:
-            return render_template("makepost.html", title=("NERDWORKING ー editar '" + post["titulo"] + "'"), user=user, post=post, edited=True)
+            return render_template("makepost.html", title=("NERDWORKING ー editar '" + post["titulo"] + "'"), user=user, post=post, edited=True, responded=request.values["next"])
     return redirect(url_for("index"))
 
 @app.route('/reply/new/<int:id>')
@@ -205,7 +230,14 @@ def make_reply(id):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
         post=get_post(id, user["matricula"], user["adminuser"])
-        return render_template("makecomment.html", title=("NERDWORKING ー responder a '" + post["titulo"] + "'"), user=user, post=post)
+        return render_template("makecomment.html", title=("NERDWORKING ー responder a '" + post["titulo"] + "'"), user=user, post=post, responded=request.args.getlist("next"))
+    return redirect(url_for("index"))
+
+@app.route("/noticia/new")
+def make_new():
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin and user["adminuser"] == 1:
+        return render_template("makenew.html", title="NERDWORKING ー crear noticia", user=user, post={})
     return redirect(url_for("index"))
 
 @app.route("/post/<int:id>")
@@ -240,9 +272,15 @@ def search(search):
 
 @app.route("/search/tags/<search>")
 def search_tags(search):
-    print(search)
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     return render_template("index.html", title="NERDWORKING ー buscando categorias: " + search, notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_tags(search, user["matricula"], user["adminuser"]), news=get_noticias_search_tags(search))
+
+@app.route("/search/accept")
+def search_tags_accept():
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin and user["adminuser"] == 1:
+        return render_template("index.html", title="NERDWORKING ー buscando publicaciones no aceptadas", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_not_accepted(user["matricula"], user["adminuser"]), news=[])
+    return redirect(url_for("index"))
 
 @app.route("/notif")
 def notif():

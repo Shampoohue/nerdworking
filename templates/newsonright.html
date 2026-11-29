@@ -4,6 +4,11 @@
 {% endblock %}
 {% block news %}
     <div class="title">Noticias</div>
+    {% if loggedin and user.adminuser == 1 %}
+    <div class="title newtext">Escribe una nueva noticia<br>
+        <a href="{{url_for('make_new')}}"><input id="newtext" class="writer" type="text" placeholder="Crea una noticia" aria-label="Crea una noticia"></a>
+    </div>
+    {% endif %}
     {% for n in news %}
         <a href="{{url_for('noticia', id=n.id)}}"><div class="bodytext anuncio">
             <div class="title">{{ n.titulo }}</div>

@@ -129,30 +129,41 @@ def get_posts(userid, admin):
         JOIN everyman img ON img.creator = p.creator
         WHERE (p.aceptable = 1 OR 1 = """+ str(admin) +""" OR p.creator = """ + str(userid) +""") AND p.tipo = 'Post' AND img.tipo = 'Perfil'
         ORDER BY t.año DESC, t.mes DESC, t.dia DESC, t.hora DESC, t.min DESC, t.seg DESC;
-    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"], True, True, True, userid)
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile", "aceptable"], True, True, True, userid)
 
 def get_posts_search(search, userid, admin):
     return get_everyman("""
-        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile
+        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile, p.aceptable
         FROM everyman p
         LEFT JOIN usuario u ON u.matricula = p.creator
         JOIN tiempo t ON t.everyman = p.id
         JOIN everyman img ON img.creator = p.creator
         WHERE (p.aceptable = 1 OR 1 = """+ str(admin) +""" OR p.creator = """ + str(userid) +""") AND p.tipo = 'Post' AND img.tipo = 'Perfil' AND (p.titulo LIKE '%""" + search + """%' OR p.body LIKE '%""" + search + """%')
         ORDER BY t.año DESC, t.mes DESC, t.dia DESC, t.hora DESC, t.min DESC, t.seg DESC;
-    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"], True, True, True, userid)
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile", "aceptable"], True, True, True, userid)
 
 def get_posts_search_tags(search, userid, admin):
     return search_tags(get_posts(userid, admin), search)
 
+def get_posts_search_not_accepted(userid, admin):
+    return get_everyman("""
+        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile, p.aceptable
+        FROM everyman p
+        LEFT JOIN usuario u ON u.matricula = p.creator
+        JOIN tiempo t ON t.everyman = p.id
+        JOIN everyman img ON img.creator = p.creator
+        WHERE (p.aceptable = 1 OR 1 = """+ str(admin) +""" OR p.creator = """ + str(userid) +""") AND p.tipo = 'Post' AND img.tipo = 'Perfil' AND p.aceptable = 0
+        ORDER BY t.año DESC, t.mes DESC, t.dia DESC, t.hora DESC, t.min DESC, t.seg DESC;
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile", "aceptable"], True, True, True, userid)
+
 def get_post(id, userid, admin):
     return get_everyman("""
-        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile
+        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile, p.aceptable
         FROM everyman p
         LEFT JOIN usuario u ON u.matricula = p.creator
         JOIN everyman img ON img.creator = p.creator
         WHERE (p.aceptable = 1 OR 1 = """+ str(admin) +""" OR p.creator = """ + str(userid) +""") AND img.tipo = 'Perfil' AND p.tipo = 'Post' AND p.id = """ + str(id) + """;
-    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"], False, True, True, userid)[0]
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile", "aceptable"], False, True, True, userid)[0]
 
 def get_responses(id):
     responses = get_everyman("""
@@ -162,7 +173,8 @@ def get_responses(id):
         JOIN tiempo t ON t.everyman = p.id
         JOIN respuesta r ON r.response = p.id
         JOIN everyman img ON img.creator = p.creator
-        WHERE p.tipo = 'Respuesta' AND img.tipo = 'Perfil' AND r.responded = """ + str(id) + """;
+        WHERE p.tipo = 'Respuesta' AND img.tipo = 'Perfil' AND r.responded = """ + str(id) + """
+        ORDER BY t.año DESC, t.mes DESC, t.dia DESC, t.hora DESC, t.min DESC, t.seg DESC;
     """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"], False, True, False)
     return not not responses, responses
 
@@ -239,8 +251,7 @@ def add_edit_everyman(instruct, textinput, tags, image, edited, addtime=True):
         newid = textinput[-1]
     else:
         newid = cursor.lastrowid
-    tags2 = []
-
+    
     saved_image = None
     if image == "keepimage":
         pass
@@ -260,14 +271,16 @@ def add_edit_everyman(instruct, textinput, tags, image, edited, addtime=True):
         cursor.execute("UPDATE everyman SET imgfile = NULL WHERE id = ?", (newid,))
         conn.commit()
 
-    for tag in tags:
-        tags2.append((newid, tag))
     if tags:
+        tags2 = []
+        for tag in tags:
+            tags2.append((newid, tag))
         if edited:
             cursor.execute("DELETE FROM tags WHERE tsuku = ?", (newid,))
         cursor.executemany("INSERT INTO tags (tsuku, term) VALUES (?, ?)", tags2)
         conn.commit()
-    elif addtime:
+    if addtime and not edited:
+        print("time was made")
         now = datetime.datetime.now()
         cursor.execute("INSERT INTO tiempo (año, mes, dia, hora, min, seg, everyman) VALUES (?, ?, ?, ?, ?, ?, ?)", (now.year, now.month, now.day, now.hour, now.minute, now.second, newid,))
         conn.commit()
@@ -326,7 +339,7 @@ def add_reply_link(responded, response):
     conn.close()
 
 def add_news(title, body, tags, image):
-    instruct = "INSERT INTO everyman (tipo, titulo, body) VALUES ('Anuncio', ?, ?)"
+    instruct = "INSERT INTO everyman (tipo, aceptable, titulo, body) VALUES ('Anuncio', 1, ?, ?)"
     values = (title, body)
     return add_edit_everyman(instruct, values, tags, image, False)
 
@@ -390,21 +403,51 @@ def make_notif(user, post, text):
     cursor.close()
     conn.close()
 
+def make_notifs_news(tags, id):
+    conn = __get_db()
+    cursor = conn.cursor()
+    usertags = []
+    for tag in tags:
+        print(tag)
+        cursor.execute("SELECT u.matricula FROM tags t JOIN everyman p ON t.tsuku = p.id JOIN usuario u ON u.matricula = p.creator WHERE p.tipo = 'Perfil' AND t.term = ?", (tag,))
+        for a in cursor.fetchall():
+            if any(usertag.get("user") == a[0] for usertag in usertags):
+                id2 = next((i for i, usertag in enumerate(usertags) if usertag.get("user") == a[0]), None,)
+                usertags[id2]["tags"] += ", " + tag
+            else:
+                usertags.append({"user":a[0],"tags":tag})
+    for usertag in usertags:
+        make_notif(usertag["user"], id, "Se publico una noticia con las siguientes temas que te interesan: " + usertag["tags"])
+    cursor.close()
+    conn.close()
+
 def get_notif(user):
     conn = __get_db()
     cursor = conn.cursor()
-    instruct = "SELECT post, descr, checked FROM notif WHERE user = ?;"
+    instruct = "SELECT post, descr, checked FROM notif WHERE user = ? ORDER BY rowid DESC;"
     cursor.execute(instruct, (user,))
     datos = cursor.fetchall()
     notifs = []
     for d in datos:
-        evrmn = get_everyman("""
-            SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile
-            FROM everyman p
-            LEFT JOIN usuario u ON u.matricula = p.creator
-            JOIN everyman img ON img.creator = p.creator
-            WHERE (p.aceptable = 1 OR p.creator = """ + str(user) +""") AND img.tipo = 'Perfil' AND p.id = """ + str(d[0]) + """;
-            """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"], True, True, True, user)[0]
+        cursor.execute("SELECT tipo FROM everyman WHERE id = ?", (d[0],))
+        type = cursor.fetchone()[0]
+        print(type)
+        instruct2 = ""
+        values = []
+        if type == "Post":
+            instruct2 = """SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile
+                FROM everyman p
+                LEFT JOIN usuario u ON u.matricula = p.creator
+                JOIN everyman img ON img.creator = p.creator
+                WHERE (p.aceptable = 1 OR p.creator = """ + str(224204735) +""") AND img.tipo = 'Perfil' AND p.id = """ + str(d[0]) + """;"""
+            values = ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"]
+        elif type == "Anuncio":
+            instruct2 = """SELECT p.id, p.titulo, p.body, p.imgfile
+                FROM everyman p
+                WHERE (p.aceptable = 1 OR p.creator = """ + str(224204735) +""") AND p.id = """ + str(d[0]) + """;"""
+            values = ["id", "titulo", "body", "imagen"]
+        print(instruct2, values)
+        evrmn = get_everyman(instruct2, values, True, True, True, 224204735)[0]
         evrmn["descr"] = d[1]
         evrmn["checked"] = d[2]
         notifs.append(evrmn)
@@ -436,7 +479,7 @@ def notif_check(id, loggedin, user):
             match notif[0]:
                 case 'Post':
                     return "post"
-                case 'Noticia':
+                case 'Anuncio':
                     return "noticia"
         cursor.close()
         conn.close()
