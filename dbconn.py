@@ -120,6 +120,33 @@ def get_everyman(instruct, categories, cutbody, hastime, hastags, likeid=0):
     conn.close()
     return posts
 
+def get_friendly(users, myuser):
+    conn = __get_db()
+    cursor = conn.cursor()
+    newusers = []
+    for user in users:
+        cursor.execute("SELECT * FROM amistad WHERE (friend1 = ? AND friend2 = ?) OR (friend1 = ? AND friend2 = ?)", (user["creador"], myuser, myuser, user["creador"],))
+        data = cursor.fetchone()
+        if data:
+            if data[0] == myuser:
+                user["iaccept"] = data[2]
+                user["youaccept"] = data[3]
+                user["checkmessages"] = data[4] == 0
+            elif data[1] == myuser:
+                user["iaccept"] = data[3]
+                user["youaccept"] = data[2]
+                user["checkmessages"] = data[5] == 0
+            else:
+                user["iaccept"] = 0
+                user["youaccept"] = 0
+                user["checkmessages"] = False
+        else:
+            user["iaccept"] = 0
+            user["youaccept"] = 0
+            user["checkmessages"] = False
+        newusers.append(user)
+    return newusers
+
 def get_posts(userid, admin):
     return get_everyman("""
         SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, img.imgfile, p.aceptable
@@ -179,13 +206,13 @@ def get_responses(id):
     return not not responses, responses
 
 def get_likes(id):
-    conn = __get_db() 
-    cursor = conn.cursor()
-    cursor.execute("SELECT u.matricula AS matricula, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno) AS nombre FROM interes i JOIN usuario u ON u.matricula = i.user WHERE interesado = 1 AND post = " + str(id) + ";")
-    fetchall = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return fetchall
+    return get_everyman("""
+        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, u.semestre, u.correo
+        FROM everyman p
+        LEFT JOIN usuario u ON u.matricula = p.creator
+        JOIN interes i ON i.user = u.matricula 
+        WHERE p.tipo = 'Perfil' AND i.post = """ + str(id) + """;
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "semestre", "correo"], True, False, True)
 
 def get_noticias():
     return get_everyman("""
@@ -227,8 +254,16 @@ def get_profile(id):
         SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, u.semestre, u.correo
         FROM everyman p
         LEFT JOIN usuario u ON u.matricula = p.creator
-        WHERE p.aceptable = 1 AND p.tipo = 'Perfil' AND p.creator = """ + str(id) + """;
+        WHERE p.tipo = 'Perfil' AND p.creator = """ + str(id) + """;
     """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "semestre", "correo"], False, False, True)[0]
+
+def get_profiles():
+    return get_everyman("""
+        SELECT p.id, p.titulo, p.body, p.creator, p.imgfile, CONCAT(u.nombres, ' ', u.apepaterno, ' ', u.apematerno), u.carrera, u.semestre, u.correo
+        FROM everyman p
+        LEFT JOIN usuario u ON u.matricula = p.creator
+        WHERE p.tipo = 'Perfil';
+    """, ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "semestre", "correo"], True, False, True)
 
 def get_posts_by_user(id, userid, admin):
     return get_everyman("""
@@ -395,6 +430,34 @@ def unlike_post(user, post):
     cursor.close()
     conn.close()
 
+def request_socio(user, user2):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM amistad WHERE (friend1 = ? AND friend2 = ?) OR (friend1 = ? AND friend2 = ?)", (user, user2, user2, user))
+    conn.commit()
+    cursor.execute("INSERT INTO amistad (friend1, friend2) VALUES (?, ?)", (user, user2,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def rescind_socio(user, user2):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM amistad WHERE (friend1 = ? AND friend2 = ?) OR (friend1 = ? AND friend2 = ?)", (user, user2, user2, user))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def accept_socio(user, user2):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM amistad WHERE (friend1 = ? AND friend2 = ?) OR (friend1 = ? AND friend2 = ?)", (user, user2, user2, user))
+    conn.commit()
+    cursor.execute("INSERT INTO amistad (friend1, friend2, aceptada1, aceptada2) VALUES (?, ?, 1, 1)", (user, user2,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
 def make_notif(user, post, text):
     conn = __get_db()
     cursor = conn.cursor()
@@ -492,3 +555,87 @@ def allow_post(post):
     conn.commit()
     cursor.close()
     conn.close()
+
+def onlyrequesting(users):
+    newusers = []
+    for user in users:
+        if user["youaccept"] == 1 and user["iaccept"] == 0:
+            newusers.append(user)
+    return newusers
+
+def onlysocios(users):
+    newusers = []
+    for user in users:
+        if user["youaccept"] == 1 and user["iaccept"] == 1:
+            newusers.append(user)
+    return newusers
+
+def get_messages(myuser, otheruser):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM frommetoyou WHERE (talker = ? AND listener = ?) OR (talker = ? AND listener = ?) ORDER BY id DESC", (myuser, otheruser, otheruser, myuser,))
+    data = cursor.fetchall()
+    messages = []
+    for d in data:
+        right = True
+        if d[3] == otheruser and d[4] == myuser:
+            right = False
+        message = {"right": right, "message": d[1], "imagen": d[2]}
+        if d[2].strip() == "":
+            message["imagen"] = None
+        messages.append(message)
+    return messages
+
+def make_message(myuser, otheruser, message, image):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO frommetoyou (mywords, talker, listener) VALUES (?, ?, ?)", (message, myuser, otheruser))
+    conn.commit()
+    newid = cursor.lastrowid    
+    if image and image.filename:
+        ext = os.path.splitext(image.filename)[1].lower()
+        if ext in {'.jpg', '.jpeg', '.png', '.gif', '.webp'}:
+            unique_name = f"{uuid.uuid4().hex}{ext}"
+            image.save(os.path.join(UPLOAD_FOLDER, unique_name))
+            saved_image = {
+                'stored_as': unique_name,
+                'original_name': secure_filename(image.filename)[:100],
+                'url': f'uploads/{unique_name}',
+            }
+            cursor.execute("UPDATE frommetoyou SET imgfile = ? WHERE id = ?", (saved_image["url"], newid))
+            conn.commit()
+    cursor.execute("UPDATE amistad SET checked2 = 0 WHERE (friend1 = ? AND friend2 = ?)", (myuser, otheruser,))
+    conn.commit()
+    cursor.execute("UPDATE amistad SET checked1 = 0 WHERE (friend2 = ? AND friend1 = ?)", (myuser, otheruser,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def socio_notif(user):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM amistad WHERE (friend1 = ? OR friend2 = ?) AND (((checked1 = 0 AND friend1 = ?) OR (checked2 = 0 AND friend2 = ?)) OR ((friend1 = ? AND aceptada1 = 0 AND aceptada2 = 1) OR (friend2 = ? AND aceptada1 = 1 AND aceptada2 = 0)))", (user, user, user, user, user, user,))
+    usernotifs = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+    return usernotifs
+
+def check_messages(myuser, otheruser):
+    conn = __get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE amistad SET checked1 = 1 WHERE (friend1 = ? AND friend2 = ?)", (myuser, otheruser,))
+    conn.commit()
+    cursor.execute("UPDATE amistad SET checked2 = 1 WHERE (friend2 = ? AND friend1 = ?)", (myuser, otheruser,))
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+def reorder_check_messages(users):
+    newusers = []
+    for user in users:
+        if user["checkmessages"]:
+            newusers.append(user)
+    for user in users:
+        if not user["checkmessages"]:
+            newusers.append(user)
+    return newusers

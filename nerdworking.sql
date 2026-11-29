@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS interes (
 CREATE TABLE IF NOT EXISTS frommetoyou (
     id INTEGER PRIMARY KEY,
     mywords TEXT NOT NULL,
+    imgfile TEXT DEFAULT '',
     talker INTEGER NOT NULL,
     listener INTEGER NOT NULL,
     FOREIGN KEY (talker) REFERENCES user(matricula) ON DELETE CASCADE,
@@ -72,6 +73,17 @@ CREATE TABLE IF NOT EXISTS respuesta (
     responded INTEGER NOT NULL,
     FOREIGN KEY (response) REFERENCES everyman(id) ON DELETE CASCADE,
     FOREIGN KEY (responded) REFERENCES everyman(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS amistad (
+    friend1 INTEGER NOT NULL,
+    friend2 INTEGER NOT NULL,
+    aceptada1 INTEGER CHECK(aceptada1 IN (0, 1)) DEFAULT 1,
+    aceptada2 INTEGER CHECK(aceptada2 IN (0, 1)) DEFAULT 0,
+    checked1 INTEGER CHECK(checked1 IN (0, 1)) DEFAULT 1,
+    checked2 INTEGER CHECK(checked2 IN (0, 1)) DEFAULT 1,
+    FOREIGN KEY (friend1) REFERENCES usuario(matricula) ON DELETE CASCADE,
+    FOREIGN KEY (friend2) REFERENCES usuario(matricula) ON DELETE CASCADE
 );
 
 CREATE TRIGGER IF NOT EXISTS deleteresponses
@@ -96,7 +108,7 @@ INSERT INTO everyman (tipo, titulo, body, aceptable) VALUES
 ('Anuncio', '2026 NASA Space Apps Challenge', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.', 1);
 
 INSERT INTO everyman (tipo, titulo, body, creator, imgfile, aceptable) VALUES
-('Perfil', 'Andy', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.', 224205962, 'uploads/andy.jpg', 1);
+('Perfil', 'Andy', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.', 224205962, 'img/andy.jpg', 1);
 
 INSERT INTO tags (term, tsuku) VALUES
 ('Python', 1), ('Flask', 1), ('JavaScript', 1), ('SQLite', 1), ('CSS', 1), ('HTML', 1),
@@ -117,3 +129,10 @@ INSERT INTO interes (post, user) VALUES
 (5, 224211540), (1, 224204735);
 
 INSERT INTO notif (post, user, descr) VALUES (1, 224204735, "notificacion de prueba");
+
+INSERT INTO amistad (friend1, friend2, aceptada1, aceptada2, checked1) VALUES 
+(224204735, 224211540, 1, 1, 0),
+(224204735, 224205962, 0, 1, 1);
+
+INSERT INTO frommetoyou (mywords, talker, listener) VALUES 
+("mensaje de prueba", 224211540, 224204735);

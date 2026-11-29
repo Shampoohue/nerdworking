@@ -12,6 +12,15 @@
             {% for t in profile.tags %}
                 <a href="{{url_for('search_tags', search=t)}}"><button>{{ t }}</button></a>
             {% endfor %}
+            {% if loggedin and profile.creador != user.matricula %}
+            <button class="otherbutton otherotherbutton" onclick="friendRequest(this, {{profile.creador}}, {{profile.iaccept}}, {{profile.youaccept}})">
+            {% if profile.iaccept == 1 and profile.youaccept == 1 %}¡Eres socios con esta persona!
+            {% elif profile.iaccept == 1 %}Descartar tu solicitud de Socio
+            {% elif profile.youaccept == 1 %}Aceptar solicitud de Socio
+            {% else %}Hacerte Socio de esta persona
+            {% endif %}
+            </button>
+            {% endif %}
         </div>
     </div></div>
     {% include "dashboard.html" %}

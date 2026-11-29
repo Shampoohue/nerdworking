@@ -160,21 +160,37 @@ def editing_profile():
     else:
         return jsonify(error='No tiene un usuario.'), 400
 
-@app.route("/api/like/<int:user>/<int:post>")
-def like(user, post):
-    print("liking")
-    user2, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
-    if loggedin and user == user2["matricula"]:
-        like_post(user, post)
-        make_notif(user, post, "A " + user2["nombres"] + " " + user2["apepaterno"] + " " + user2["apematerno"] + " le intereso tu proyecto!")
-    return {"like":"te interesa!"}
+@app.route("/api/socio/<procedure>/<int:socio>")
+def associate_procedures(procedure, socio):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        if procedure == "request":
+            request_socio(user["matricula"], socio)
+            return {"button":"Descartar tu solicitud de Socio", "iaccept":1, "youaccept":0}
+        if procedure == "accept":
+            accept_socio(user["matricula"], socio)
+            return {"button":"¡Eres socios con esta persona!", "iaccept":1, "youaccept":1}
+        if procedure == "rescind":
+            rescind_socio(user["matricula"], socio)
+            return{"button":"Hacerte Socio de esta persona", "iaccept":0, "youaccept":0}
+    return {"button":"???"}
 
-@app.route("/api/unlike/<int:user>/<int:post>")
-def unlike(user, post):
-    user2, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
-    if loggedin and user == user2["matricula"]:
-        unlike_post(user, post)
-    return {"unlike":"no te interesa..."}
+@app.route("/api/like/<int:post>")
+def like(post):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        like_post(user, post)
+        make_notif(get_post(post, user["matricula"], user["adminuser"])["creador"], post, "A " + user["nombres"] + " " + user["apepaterno"] + " " + user["apematerno"] + " le intereso tu proyecto!")
+        return {"like":"te interesa!"}
+    return {"like":"operacion imposible"}
+
+@app.route("/api/unlike/<int:post>")
+def unlike(post):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        unlike_post(user["matricula"], post)
+        return {"unlike":"no te interesa..."}
+    return {"unlike":"operacion imposible"}
 
 @app.route("/api/accept/<int:id>")
 def accept(id):
@@ -182,6 +198,18 @@ def accept(id):
     if loggedin and user["adminuser"] == 1:
         allow_post(id)
     return {"accept":"fue aceptado!"}
+
+@app.route("/api/message/<int:id>", methods=['POST'])
+def send_message(id):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        message = request.form.get('message', '').strip()
+        image = request.files.get('image')
+        make_message(user["matricula"], id, message, image)
+        return {"accept":"fue aceptado!"}
+    else:
+        return jsonify(error='No tiene un usuario.'), 400
+
 
 @app.route("/signin")
 def signin():
@@ -209,14 +237,14 @@ def logout():
     session["password"] = ""
     return redirect(url_for("index"))
 
-@app.route('/post/new')
+@app.route("/post/new")
 def make_post():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
         return render_template("makepost.html", title="NERDWORKING ー publicar", user=user, post={}, edited=False)
     return redirect(url_for("index"))
 
-@app.route('/post/edit/<int:id>')
+@app.route("/post/edit/<int:id>")
 def edit_post(id):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
@@ -225,7 +253,7 @@ def edit_post(id):
             return render_template("makepost.html", title=("NERDWORKING ー editar '" + post["titulo"] + "'"), user=user, post=post, edited=True, responded=request.values["next"])
     return redirect(url_for("index"))
 
-@app.route('/reply/new/<int:id>')
+@app.route("/reply/new/<int:id>")
 def make_reply(id):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
@@ -247,7 +275,7 @@ def post(id):
     post=get_post(id, user["matricula"], user["adminuser"])
     if post is None:
         return redirect(url_for("index"))
-    return render_template("post.html", title=('NERDWORKING ー ' + post["titulo"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, id=id, post=post, responded=responded, responses=responses, likes=get_likes(id))
+    return render_template("post.html", title=('NERDWORKING ー ' + post["titulo"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, id=id, post=post, responded=responded, responses=responses, likes=get_friendly(get_likes(id), user["matricula"]), socionotifs=socio_notif(user["matricula"]))
 
 @app.route("/noticia/<int:id>")
 def noticia(id):
@@ -255,7 +283,7 @@ def noticia(id):
     noticia=get_noticia(id)
     if noticia is None:
         return redirect(url_for("index"))
-    return render_template("noticia.html", title=('NERDWORKING ー ' + noticia["titulo"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, noticia=noticia, news=get_noticias())
+    return render_template("noticia.html", title=('NERDWORKING ー ' + noticia["titulo"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, noticia=noticia, news=get_noticias(), socionotifs=socio_notif(user["matricula"]))
 
 @app.route("/userpage/<int:id>")
 def userpage(id):
@@ -263,30 +291,30 @@ def userpage(id):
     profile=get_profile(id)
     if profile is None:
         return redirect(url_for("index"))
-    return render_template("userpage.html", title=('NERDWORKING ー ' + profile["nombre"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, profile=profile, posts=get_posts_by_user(id, user["matricula"], user["adminuser"]), news=get_noticias())
+    return render_template("userpage.html", title=('NERDWORKING ー ' + profile["nombre"]), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, profile=get_friendly([profile], user["matricula"])[0], posts=get_posts_by_user(id, user["matricula"], user["adminuser"]), news=get_noticias(), socionotifs=socio_notif(user["matricula"]))
 
 @app.route("/search/<search>")
 def search(search):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
-    return render_template("index.html", title=("NERDWORKING ー buscando: " + search), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search(search, user["matricula"], user["adminuser"]), news=get_noticias_search(search))
+    return render_template("index.html", title=("NERDWORKING ー buscando: " + search), notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search(search, user["matricula"], user["adminuser"]), news=get_noticias_search(search), socionotifs=socio_notif(user["matricula"]))
 
 @app.route("/search/tags/<search>")
 def search_tags(search):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
-    return render_template("index.html", title="NERDWORKING ー buscando categorias: " + search, notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_tags(search, user["matricula"], user["adminuser"]), news=get_noticias_search_tags(search))
+    return render_template("index.html", title="NERDWORKING ー buscando categorias: " + search, notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_tags(search, user["matricula"], user["adminuser"]), news=get_noticias_search_tags(search), socionotifs=socio_notif(user["matricula"]))
 
 @app.route("/search/accept")
 def search_tags_accept():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin and user["adminuser"] == 1:
-        return render_template("index.html", title="NERDWORKING ー buscando publicaciones no aceptadas", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_not_accepted(user["matricula"], user["adminuser"]), news=[])
+        return render_template("index.html", title="NERDWORKING ー buscando publicaciones no aceptadas", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts_search_not_accepted(user["matricula"], user["adminuser"]), news=[], socionotifs=socio_notif(user["matricula"]))
     return redirect(url_for("index"))
 
 @app.route("/notif")
 def notif():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
-        return render_template("notif.html", title="NERDWORKING ー notificaciones", user=user, loggedin=loggedin, notif=get_notif(user["matricula"]), notifs=get_notif_count(user["matricula"]))
+        return render_template("notif.html", title="NERDWORKING ー notificaciones", user=user, loggedin=loggedin, notif=get_notif(user["matricula"]), notifs=get_notif_count(user["matricula"]), socionotifs=socio_notif(user["matricula"]))
     else:
         return redirect(url_for("index"))
 
@@ -302,12 +330,28 @@ def go_to_notif(id):
 def userconfig():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
-        return render_template("userconfig.html", title=("NERDWORKING ー Configuración de usuario"), loggedin=loggedin, user=user, profile=get_profile(user["matricula"]), notifs=get_notif_count(user["matricula"]), carreras=CARRERAS)
+        return render_template("userconfig.html", title=("NERDWORKING ー Configuración de usuario"), loggedin=loggedin, user=user, profile=get_profile(user["matricula"]), notifs=get_notif_count(user["matricula"]), carreras=CARRERAS, socionotifs=socio_notif(user["matricula"]))
+    return redirect(url_for("index"))
+
+@app.route("/socios")
+def socios():
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        return render_template("associates.html", title=("NERDWORKING ー Configuración de usuario"), loggedin=loggedin, user=user, profile=get_profile(user["matricula"]), notifs=get_notif_count(user["matricula"]), requestusers=onlyrequesting(get_friendly(get_profiles(), user["matricula"])), sociousers=reorder_check_messages(onlysocios(get_friendly(get_profiles(), user["matricula"]))), socionotifs=socio_notif(user["matricula"]))
+    return redirect(url_for("index"))
+
+@app.route("/messages/<int:id>")
+def message(id):
+    user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
+    if loggedin:
+        check_messages(user["matricula"], id)
+        return render_template("messages.html", title=("NERDWORKING ー Configuración de usuario"), loggedin=loggedin, user=user, profile=get_profile(user["matricula"]), notifs=get_notif_count(user["matricula"]), socio=get_profile(id), messages=get_messages(user["matricula"], id), socionotifs=socio_notif(user["matricula"]))
+    return redirect(url_for("index"))
 
 @app.route("/")
 def index():
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
-    return render_template("index.html", title="NERDWORKING", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts(user["matricula"], user["adminuser"]), news=get_noticias())
+    return render_template("index.html", title="NERDWORKING", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts(user["matricula"], user["adminuser"]), news=get_noticias(), socionotifs=socio_notif(user["matricula"]))
 
 if __name__ == "__main__":
     app.run(debug=True)

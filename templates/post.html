@@ -17,7 +17,7 @@
             {% if post.creador == user.matricula %}
                 <button class="like editar" onclick="window.location.href = '/post/edit/' + {{post.id}};">⚙︎ <div class="meinteresa">Editar</div></button>
             {% else %}
-                <button value="{{post.interes}}" {% if post.interes == 1 %}class="like clicked"{% else %}class="like"{% endif %} onclick="clicklike(this, {{user.matricula}}, {{post.id}})">❤ <div class="meinteresa">Me interesa!</div></button>
+                <button value="{{post.interes}}" {% if post.interes == 1 %}class="like clicked"{% else %}class="like"{% endif %} onclick="clicklike(this, {{user.matricula}}, {{post.id}}, true)">❤ <div class="meinteresa">Me interesa!</div></button>
             {% endif %}
             <input id="answer" class="writer answerwrite" type="text" placeholder="Responde a esta publicación" aria-label="Search" onclick="window.location.href = '/reply/new/' + {{post.id}};">
         </div>
@@ -45,7 +45,31 @@
 {% block news %}
     <div class="title">Gente Que Le Interesa</div><div class="bodytext">
     {% for l in likes %}
-        <a href="{{url_for('userpage', id=l.matricula)}}" style="margin-bottom: 0.6rem;">❤ A {{l.nombre}} le interesa!</a><br>
+        <div class="bodytext anuncio" onclick="window.location.href = '{{url_for('userpage', id=l.creador)}}';">
+        <div class="title">
+            <div class="twoinone">
+            <div class="usericon" {% if l.imagen is defined and l.imagen %} style="background-image: url({{url_for('static', filename=l.imagen)}});" {% endif %}></div>
+            <div class="title">{{l.titulo}}<br></div></div>
+            <div class="weaktext">
+                <div class="superweaktext">{{l.nombre}}<br>{{l.carrera}}<br>Semestre #{{l.semestre}}<br>{{l.correo}}
+                </div></div></div>
+            {{ l.body }}
+            <div onclick="event.stopPropagation();"><div class="tags">
+                {% for t in l.tags %}
+                    <a href="{{url_for('search_tags', search=t)}}"><button>{{ t }}</button></a>
+                {% endfor %}
+                {% if loggedin and l.creador != user.matricula %}
+                <button class="otherbutton otherotherbutton" onclick="friendRequest(this, {{l.creador}}, {{l.iaccept}}, {{l.youaccept}})">
+                {% if l.iaccept == 1 and l.youaccept == 1 %}¡Eres socios con esta persona!
+                {% elif l.iaccept == 1 %}Descartar tu solicitud de Socio
+                {% elif l.youaccept == 1 %}Aceptar solicitud de Socio
+                {% else %}Hacerte Socio de esta persona
+                {% endif %}
+                </button>
+                {% endif %}
+            </div>
+            <div class="bar"></div></div>
+        </div>
     {% else %}
         <div class="nobodycare">aun no le interesa a nadie...</div><br>
     {% endfor %}
