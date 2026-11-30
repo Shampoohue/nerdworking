@@ -69,6 +69,7 @@
 
             const data = await res.json();
             console.log('Sign in:', data.signin);
+            console.log("success");
             window.location.href = '{{url_for('verify')}}';
         } catch (err) {
             console.error(err);

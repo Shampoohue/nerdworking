@@ -472,8 +472,7 @@ def make_notifs_news(tags, id):
     cursor = conn.cursor()
     usertags = []
     for tag in tags:
-        print(tag)
-        cursor.execute("SELECT u.matricula FROM tags t JOIN everyman p ON t.tsuku = p.id JOIN usuario u ON u.matricula = p.creator WHERE p.tipo = 'Perfil' AND t.term = ?", (tag,))
+        cursor.execute("SELECT u.matricula FROM tags t JOIN everyman p ON t.tsuku = p.id JOIN usuario u ON u.matricula = p.creator WHERE p.tipo = 'Perfil' AND t.term = ? COLLATE NOCASE", (tag,))
         for a in cursor.fetchall():
             if any(usertag.get("user") == a[0] for usertag in usertags):
                 id2 = next((i for i, usertag in enumerate(usertags) if usertag.get("user") == a[0]), None,)
@@ -503,18 +502,20 @@ def get_notif(user):
                 FROM everyman p
                 LEFT JOIN usuario u ON u.matricula = p.creator
                 JOIN everyman img ON img.creator = p.creator
-                WHERE (p.aceptable = 1 OR p.creator = """ + str(224204735) +""") AND img.tipo = 'Perfil' AND p.id = """ + str(d[0]) + """;"""
+                WHERE (p.aceptable = 1 OR p.creator = """ + str(user) +""") AND img.tipo = 'Perfil' AND p.id = """ + str(d[0]) + """;"""
             values = ["id", "titulo", "body", "creador", "imagen", "nombre", "carrera", "iconfile"]
         elif type == "Anuncio":
             instruct2 = """SELECT p.id, p.titulo, p.body, p.imgfile
                 FROM everyman p
-                WHERE (p.aceptable = 1 OR p.creator = """ + str(224204735) +""") AND p.id = """ + str(d[0]) + """;"""
+                WHERE p.id = """ + str(d[0]) + """;"""
             values = ["id", "titulo", "body", "imagen"]
         print(instruct2, values)
-        evrmn = get_everyman(instruct2, values, True, True, True, 224204735)[0]
-        evrmn["descr"] = d[1]
-        evrmn["checked"] = d[2]
-        notifs.append(evrmn)
+        evrmndata = get_everyman(instruct2, values, True, True, True)
+        if evrmndata:
+            evrmn = evrmndata[0]
+            evrmn["descr"] = d[1]
+            evrmn["checked"] = d[2]
+            notifs.append(evrmn)
     cursor.close()
     conn.close()
     return notifs
