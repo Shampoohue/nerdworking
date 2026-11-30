@@ -179,7 +179,7 @@ def associate_procedures(procedure, socio):
 def like(post):
     user, loggedin=get_user_login(session.get("matri", 0), session.get("password", ""))
     if loggedin:
-        like_post(user, post)
+        like_post(user["matricula"], post)
         make_notif(get_post(post, user["matricula"], user["adminuser"])["creador"], post, "A " + user["nombres"] + " " + user["apepaterno"] + " " + user["apematerno"] + " le intereso tu proyecto!")
         return {"like":"te interesa!"}
     return {"like":"operacion imposible"}

@@ -417,6 +417,7 @@ def get_user_login(matri, password):
 def like_post(user, post):
     conn = __get_db()
     cursor = conn.cursor()
+    print("liking")
     cursor.execute("INSERT INTO interes (post, user) VALUES (?, ?)", (post, user,))
     conn.commit()
     cursor.close()
