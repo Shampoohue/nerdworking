@@ -18,7 +18,7 @@
                 {% else %}
                     <button value="{{p.interes}}" class="like{% if p.interes == 1 %} clicked{% endif %}" onclick="clicklike(this, {{p.id}})">❤ <div class="meinteresa">Me interesa!</div></button>
                 {% endif %}
-                <input id="answer" class="writer answerwrite" type="text" placeholder="Responde a esta publicación" aria-label="Search" onclick="open_response_maker({{p.id}});">
+                <input id="answer" class="writer answerwrite" type="text" placeholder="Responde a esta publicación" aria-label="Search" onclick="window.location.href = '{{url_for('make_reply', id=p.id)}}';">
                 {% if user.adminuser == 1 and p.aceptable == 0 %}<button class="otherbutton otherotherbutton" style="margin: 3%; width: 80%;" onclick="accept({{p.id}});">Marcar esta publicación como aceptable</button>{% endif %}
             </div>
         {% endif %}

@@ -12,15 +12,13 @@
     </div>
 
     <div class="bodytext">
-        <textarea id="body" class="writer answerwrite newpostwriter bodytextwriter" placeholder="Texto" aria-label="Texto">{% if post.body is defined and post.body %}{{post.body}}{% endif %}</textarea>
+        <textarea id="body" class="writer answerwrite newpostwriter bodytextwriter" placeholder="Texto" aria-label="Texto"></textarea>
         <div class="image"><img id="showfile" src="{% if post.imagen is defined and post.imagen %}{{url_for('static', filename=post.imagen)}}{% endif %}"></div>
-        <div id="clearimage" class="superweaktext" onclick="clear_image();">{% if edited %}Descartar Imagen?{% endif %}</div>
+        <div class="twoinone"><div class="clippy" onclick="getElementById('image').click();">📎︎</div><div id="clearimage" class="superweaktext" onclick="clear_image();"></div></div><input style="display: none;" type="file" id="image" name="file" accept="image/*"/>
         <input id="tags" class="writer answerwrite newpostwriter" type="text" placeholder="Categorias" aria-label="Categorias">
-    <div id="tagslist" class="tags"></div>
-    </div>
-    <div class="buttons answer twoinone" style="height: 100%;">
-        <input type="file" id="image" name="file" accept="image/*" value="{% if post.imagen is defined and post.imagen %}{{url_for('static', filename=post.imagen)}}{% endif %}"/>
-        <button id="publicar" onclick="publishPost()">Publicar</button><br>
+    <div id="tagslist" class="tags"></div></div>
+    <div class="title tags weaktext" style="height: 100%; padding: 5%; padding-left: 20%; padding-right: 20%;">
+        <button class="otherbutton otherotherbutton specialbutton" id="publicar" onclick="publishPost();">Publicar</button>
     </div>
     </div></div>
 

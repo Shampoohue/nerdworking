@@ -1,8 +1,10 @@
 {% extends "header.html" %}
 {% block content %}
-    <div class="card" style="width: 70%; height: 88%;"><div class="title">
+    <div class="card" style="width: 70%; height: 95%;"><div class="title">
     <div class="twoinone">
-        <div><div id="usericon2" class="usericon bigusericon" {% if profile.imagen is defined and profile.imagen %} style="background-image: url({{url_for('static', filename=profile.imagen)}});" {% endif %}></div>
+        <div><div id="usericon2" class="usericon bigusericon" {% if profile.imagen is defined and profile.imagen %} style="background-image: url({{url_for('static', filename=profile.imagen)}});" {% endif %}>
+            <input class="emptybutton" type="file" id="image" name="file" accept="image/*" value="{% if profile.imagen is defined and profile.imagen %}{{url_for('static', filename=profile.imagen)}}{% endif %}"/>
+        </div>
         <div id="clearimage" class="weaktext superweaktext" onclick="clear_image();">{% if profile.imagen is defined and profile.imagen %}Descartar Imagen?{% endif %}</div></div>
         <div><input id="titulo" class="writer answerwrite newpostwriter" type="text" placeholder="Apodo" aria-label="Apodo" value="{% if profile.titulo is defined and profile.titulo %}{{profile.titulo}}{% endif %}"><br>
         <div class="weaktext">
@@ -17,11 +19,9 @@
     <div id="tagslist" style="font-size: 60%; font-weight: lighter;" class="tags"></div>
     </div>
 
-    <div class="buttons answer twoinone">
-        <input type="file" id="image" name="file" accept="image/*" value="{% if profile.imagen is defined and profile.imagen %}{{url_for('static', filename=profile.imagen)}}{% endif %}"/>
+    <div class="buttons answer twoinone" style="height: 100%;">
         <button id="publicar" onclick="editProfile()" class="whydoesitturnintoanevilmoldspore">Guardar Cambios</button>
-    </div><div class="buttons answer" style="padding-right: 3rem; padding-bottom: 3rem; padding-top: 2rem; height: 12%;">
-        <button class="eliminar" id="eliminar" style="padding: 1.5rem!important;" onclick="window.location.href = '{{url_for('logout')}}';">Cerrar Sesión</button>
+        <button class="eliminar" id="eliminar" onclick="window.location.href = '{{url_for('logout')}}';">Cerrar Sesión</button>
     </div>
     </div>
 

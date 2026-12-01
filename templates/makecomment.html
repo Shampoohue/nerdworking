@@ -29,11 +29,12 @@
     <div class="bodytext">
         <textarea id="body" class="writer answerwrite newpostwriter bodytextwriter" placeholder="Texto" aria-label="Texto"></textarea>
         <div class="image"><img id="showfile"></div>
-        <div id="clearimage" class="superweaktext" onclick="clear_image();"></div>
-    </div>
-    <div class="buttons answer twoinone" style="height: 100%;">
-        <input type="file" id="image" name="file" accept="image/*" />
-        <button id="publicar" onclick="publishReply();">Publicar</button>
+        <div class="twoinone"><div class="twoinone"><div class="clippy" onclick="getElementById('image').click();">📎︎</div><div id="clearimage" class="superweaktext" onclick="clear_image();"></div></div>
+        <input style="display: none;" type="file" id="image" name="file" accept="image/*"/>
+    </div></div>
+
+    <div class="title tags weaktext" style="height: 100%; padding: 5%; padding-left: 20%; padding-right: 20%;">
+        <button class="otherbutton otherotherbutton specialbutton" id="publicar" onclick="publishReply();">Publicar Respuesta</button>
     </div>
     </div></div>
     <script>

@@ -131,15 +131,24 @@ a * {
     background-color: rgb(22, 60, 122);
 }
 
-#signin, .answer.buttons input::file-selector-button  {
+.clippy {
+    font-size: 150%;
+    height: 2rem;
+    width: 2rem;
+    padding: 0.5rem;
+    border-radius: 100%;
+    text-align: center;
+}
+
+#signin, .answer.buttons input::file-selector-button, .clippy  {
     background-color: rgb(24, 160, 126);
 }
 
-#signin:hover, .answer.buttons input::file-selector-button:hover  {
+#signin:hover, .answer.buttons input::file-selector-button:hover, .clippy:hover  {
     background-color: rgb(16, 125, 98);
 }
 
-#signin:active, .answer.buttons input::file-selector-button:active  {
+#signin:active, .answer.buttons input::file-selector-button:active, .clippy:active {
     color: rgb(142, 183, 183);
     background-color: rgb(7, 86, 66);
 }
@@ -315,19 +324,21 @@ a * {
 }
 
 .eliminar {
-    background-color: #e86666!important;
-    color: #592828!important; 
+    background-color: #a41e1e!important;
+    color: #d2b9b9!important; 
+    float: right;
     margin-left: auto;
+    margin-bottom: auto;
 }
 
 .eliminar:hover {
-    background-color: #d03b4a!important;
-    color: #592828!important; 
+    background-color: #8c1515!important;
+    color: #d2b9b9!important; 
 }
 
 .eliminar:active {
-    background-color: #81173a!important;
-    color: #371c29!important; 
+    background-color: #4c0d22!important;
+    color: #b99696!important; 
 }
 
 .like.clicked {
@@ -533,6 +544,17 @@ textarea.newpostwriter {
     height: 25rem; 
     overflow-y: scroll; 
     color: white;
+}
+
+.emptybutton, .emptybutton:hover, .emptybutton:active {
+    height: 100%;
+    width: 100%;
+    opacity: 0;
+}
+
+.specialbutton {
+    padding: 2%!important; 
+    font-size: 70%!important;
 }
 
 @media (max-width: 600px) {

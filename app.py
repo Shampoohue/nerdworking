@@ -356,4 +356,4 @@ def index():
     return render_template("index.html", title="NERDWORKING", notifs=get_notif_count(user["matricula"]), user=user, loggedin=loggedin, posts=get_posts(user["matricula"], user["adminuser"]), news=get_noticias(), socionotifs=socio_notif(user["matricula"]))
 
 if __name__ == "__main__":
-    app.run(debug=False)
+    app.run(debug=True)

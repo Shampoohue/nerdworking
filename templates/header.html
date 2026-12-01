@@ -11,7 +11,7 @@
     </header>
     <div class="notheader" id="notheader">
         <div id="other" class="maincolumn other">
-                <a href="{{url_for('index')}}"><div class="card others"><div class="usersets">🖹 Homepage</div></div></a>
+                <a href="{{url_for('index')}}"><div class="card others"><div class="usersets">🖹 Pagina Principal</div></div></a>
                 {% if loggedin %}
                 <a href="{{url_for('userpage', id=user.matricula)}}"><div class="card others"><div class="usersets twoinone"><div style="width: 1.5rem; height: 1.5rem; {% if user.iconfile is defined and user.iconfile %} background-image: url({{url_for('static', filename=user.iconfile)}}); {% endif %}" class="usericon"></div><div>Tus Publicaciones</div></div></div></a>
                 <a href="{{url_for('notif')}}"><div class="card others"><div class="usersets">🔔︎ Notificaciones {% if notifs > 0 %}({{notifs}}){% endif %}</div></div></a>

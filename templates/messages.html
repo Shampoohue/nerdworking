@@ -2,18 +2,15 @@
 {% block posts %}
     <div class="card iteminblockage" style="width: 75%;">
     <div class="bodytext">
-        <input id="message" class="writer answerwrite newpostwriter" type="text" placeholder="Mensaje" aria-label="Mensaje">
+        <div class="twoinone"><input style="width: auto;" id="message" class="writer answerwrite newpostwriter" type="text" placeholder="Mensaje" aria-label="Mensaje"><div class="clippy" onclick="getElementById('image').click();">📎︎</div></div>
         <div class="image"><img id="showfile"></div>
         <div id="clearimage" class="superweaktext" onclick="clear_image();"></div>
-    </div>
-    <div class="buttons answer twoinone" style="height: 100%;">
-        <input type="file" id="image" name="file" accept="image/*"/>
-    </div></div>
+    </div></div><input style="display: none;" type="file" id="image" name="file" accept="image/*"/>
 
     <div id="scrollmsg" class="scrollmsg">
     {% for m in messages %}
         <div class="card iteminblockage" style="width: 75%; {% if m.right %}margin-right: auto;{% else %}margin-left: auto;{% endif %}">
-        <div class="bodytext">{{m.message}}
+        <div class="bodytext" style="overflow-wrap: break-word;">{{m.message}}
         {% if m.imagen != None %}<div class="image"><img src="{{url_for('static', filename=m.imagen)}}"></div>{% endif %}
         </div></div>
     {% else %}
